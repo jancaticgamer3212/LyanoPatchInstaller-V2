@@ -1,11 +1,12 @@
 package com.qoder.playstoreswap;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -38,6 +39,7 @@ import java.io.InputStreamReader;
 public class MainActivity extends Activity {
 
     private static final int DISABLED_TEXT = 0x66FFFFFF;
+    private static final int DISABLED_TEXT_ON_LIGHT = 0xFF9AA5A1;
     private static final int RIPPLE_LIGHT = 0x1A000000;
     private static final int RIPPLE_ON_PRIMARY = 0x40FFFFFF;
     private static final int UNCHECKED_CONTROL = 0xFF9AA5A1;
@@ -47,6 +49,7 @@ public class MainActivity extends Activity {
 
     private TextView logView;
     private Button goButton;
+    private Button restoreButton;
     private RadioGroup versionGroup;
     private RadioGroup methodGroup;
     private String selectedVersion = "5.12.10";
@@ -103,10 +106,22 @@ public class MainActivity extends Activity {
                 begin();
             }
         });
+        restoreButton = buildRestoreButton();
+        restoreButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                confirmRestore();
+            }
+        });
         LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.VERTICAL);
         actions.setPadding(dp(16), dp(8), dp(16), dp(4));
         actions.addView(goButton, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        restoreLp.topMargin = dp(8);
+        actions.addView(restoreButton, restoreLp);
         root.addView(actions, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -122,7 +137,7 @@ public class MainActivity extends Activity {
         GradientDrawable logBg = new GradientDrawable();
         logBg.setColor(colorLogBg);
         logBg.setCornerRadius(dp(12));
-        logView.setBackground(logBg);
+        MaterialCompat.setBackground(logView, logBg);
         logView.setMovementMethod(new ScrollingMovementMethod());
         output.addView(logView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -130,7 +145,8 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
-        append("Root method is selected. Tap the button to continue.\n");
+        refreshRestoreButton();
+        append("Root method is selected. The current Play Store is backed up before it is replaced.\n");
     }
 
     private LinearLayout buildAppBar() {
@@ -138,7 +154,7 @@ public class MainActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackgroundColor(colorPrimary);
-        bar.setElevation(dp(4));
+        MaterialCompat.setElevation(bar, dp(4));
         bar.setPadding(dp(20), 0, dp(20), 0);
 
         ImageView mark = new ImageView(this);
@@ -155,14 +171,14 @@ public class MainActivity extends Activity {
         title.setText("LyanoPatchInstaller");
         title.setTextSize(19);
         title.setTextColor(0xFFFFFFFF);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(MaterialCompat.medium());
         titles.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("V2.8  \u00b7  PLAY STORE SWAPPER");
+        subtitle.setText("V2.9  \u00b7  PLAY STORE SWAPPER");
         subtitle.setTextSize(11);
         subtitle.setTextColor(0xFFB7E4D0);
-        subtitle.setLetterSpacing(0.12f);
+        MaterialCompat.setLetterSpacing(subtitle, 0.12f);
         subtitle.setPadding(0, dp(1), 0, 0);
         titles.addView(subtitle);
 
@@ -179,7 +195,7 @@ public class MainActivity extends Activity {
         methodGroup.setOrientation(RadioGroup.VERTICAL);
         String[] titles = {"Root install", "No-root install"};
         String[] details = {
-                "Replaces the system Play Store, then reboots.",
+                "Backs up the system Play Store, replaces it, then reboots.",
                 "Adds a second store next to the existing one."
         };
         for (int i = 0; i < titles.length; i++) {
@@ -237,11 +253,12 @@ public class MainActivity extends Activity {
         device.setText("Android " + Build.VERSION.RELEASE + "  \u00b7  API " + Build.VERSION.SDK_INT);
         device.setTextSize(14);
         device.setTextColor(colorText);
-        device.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        device.setTypeface(MaterialCompat.medium());
         card.addView(device);
 
         TextView note = new TextView(this);
-        note.setText("Unofficial helper. Root remounts /system and wipes the stock Play Store data; "
+        note.setText("Unofficial helper. Root backs up the stock Play Store to "
+                + "/sdcard/LyanoPatchInstaller/backup before replacing it; "
                 + "the no-root clone cannot install or update other apps.");
         note.setTextSize(12);
         note.setTextColor(colorSecondary);
@@ -257,8 +274,8 @@ public class MainActivity extends Activity {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(colorSurface);
         bg.setCornerRadius(dp(16));
-        card.setBackground(bg);
-        card.setElevation(dp(1));
+        MaterialCompat.setBackground(card, bg);
+        MaterialCompat.setElevation(card, dp(1));
         card.setPadding(dp(16), dp(14), dp(16), dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -270,10 +287,10 @@ public class MainActivity extends Activity {
     private TextView overline(String text) {
         TextView label = new TextView(this);
         label.setText(text);
-        label.setAllCaps(true);
+        MaterialCompat.setAllCaps(label, true);
         label.setTextSize(11);
-        label.setLetterSpacing(0.12f);
-        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        MaterialCompat.setLetterSpacing(label, 0.12f);
+        label.setTypeface(MaterialCompat.medium());
         label.setTextColor(colorPrimary);
         label.setPadding(dp(2), 0, 0, dp(6));
         return label;
@@ -297,16 +314,9 @@ public class MainActivity extends Activity {
 
         rb.setLineSpacing(dp(1), 1f);
         rb.setPadding(dp(12), dp(10), dp(12), dp(10));
-        rb.setButtonTintList(new ColorStateList(
-                new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{colorPrimary, UNCHECKED_CONTROL}));
-
-        GradientDrawable row = new GradientDrawable();
-        row.setCornerRadius(dp(10));
-        row.setColor(new ColorStateList(
-                new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{colorSelected, 0x00000000}));
-        rb.setBackground(new RippleDrawable(ColorStateList.valueOf(RIPPLE_LIGHT), row, null));
+        MaterialCompat.tintRadio(rb, colorPrimary, UNCHECKED_CONTROL);
+        MaterialCompat.setBackground(rb,
+                MaterialCompat.rowBackground(colorSelected, dp(10), RIPPLE_LIGHT));
         return rb;
     }
 
@@ -320,29 +330,68 @@ public class MainActivity extends Activity {
     private Button buildPrimaryButton() {
         Button button = new Button(this);
         button.setText("Replace Play Store & Reboot");
-        button.setAllCaps(false);
+        MaterialCompat.setAllCaps(button, false);
         button.setTextSize(15);
-        button.setLetterSpacing(0.02f);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        MaterialCompat.setLetterSpacing(button, 0.02f);
+        button.setTypeface(MaterialCompat.medium());
         button.setTextColor(new ColorStateList(
                 new int[][]{{-android.R.attr.state_enabled}, {}},
                 new int[]{DISABLED_TEXT, 0xFFFFFFFF}));
         button.setMinHeight(dp(48));
         button.setPadding(dp(24), dp(10), dp(24), dp(10));
-        button.setElevation(dp(2));
-        button.setStateListAnimator(null);
+        MaterialCompat.setElevation(button, dp(2));
+        MaterialCompat.noStateAnimator(button);
 
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(colorPrimary);
         fill.setCornerRadius(dp(24));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(RIPPLE_ON_PRIMARY), fill, null));
+        MaterialCompat.setBackground(button,
+                MaterialCompat.rippleOver(RIPPLE_ON_PRIMARY, fill));
         return button;
+    }
+
+    private Button buildRestoreButton() {
+        Button button = new Button(this);
+        button.setText("Restore original Play Store");
+        MaterialCompat.setAllCaps(button, false);
+        button.setTextSize(15);
+        MaterialCompat.setLetterSpacing(button, 0.02f);
+        button.setTypeface(MaterialCompat.medium());
+        button.setTextColor(new ColorStateList(
+                new int[][]{{-android.R.attr.state_enabled}, {}},
+                new int[]{DISABLED_TEXT_ON_LIGHT, colorPrimary}));
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(24), dp(10), dp(24), dp(10));
+        MaterialCompat.noStateAnimator(button);
+
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(colorSurface);
+        fill.setCornerRadius(dp(24));
+        fill.setStroke(dp(1), colorPrimary);
+        MaterialCompat.setBackground(button,
+                MaterialCompat.rippleOver(RIPPLE_LIGHT, fill));
+        return button;
+    }
+
+    private File backupFile() {
+        File dir = new File(new File(Environment.getExternalStorageDirectory(), "LyanoPatchInstaller"), "backup");
+        return new File(dir, "Phonesky.apk");
+    }
+
+    private void refreshRestoreButton() {
+        boolean available = backupFile().isFile();
+        restoreButton.setEnabled(available);
+        restoreButton.setText(available
+                ? "Restore original Play Store"
+                : "Restore original Play Store (no backup yet)");
+        MaterialCompat.setAlpha(restoreButton, available ? 1f : 0.5f);
     }
 
     private void begin() {
         final String version = selectedVersion;
         final boolean useRoot = rootMethod;
         goButton.setEnabled(false);
+        restoreButton.setEnabled(false);
         setOptionsEnabled(false);
         append("\nPreparing bundled APK (Play Store " + version + ")...\n");
         new Thread(new Runnable() {
@@ -361,6 +410,41 @@ public class MainActivity extends Activity {
                 }
             }
         }, "install-runner").start();
+    }
+
+    private void confirmRestore() {
+        new AlertDialog.Builder(this)
+                .setTitle("Restore original Play Store?")
+                .setMessage("The patched Play Store is removed and the APK saved in "
+                        + "/sdcard/LyanoPatchInstaller/backup is put back as the system app. "
+                        + "Play Store data is wiped and the phone reboots.")
+                .setPositiveButton("Restore", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        restore();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void restore() {
+        goButton.setEnabled(false);
+        restoreButton.setEnabled(false);
+        setOptionsEnabled(false);
+        append("\nPreparing restore...\n");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    runScript("restore.sh", buildRestoreScript());
+                } catch (Exception e) {
+                    append("\nERROR: " + e + "\n");
+                } finally {
+                    enableButton();
+                }
+            }
+        }, "restore-runner").start();
     }
 
     private void runRootFlow(String version) throws IOException {
@@ -417,7 +501,7 @@ public class MainActivity extends Activity {
 
     private String buildScript(String apkPath) {
         return ""
-                + "echo \"[1/5] Remounting /system read-write\"\n"
+                + "echo \"[1/6] Remounting /system read-write\"\n"
                 + "mount -o rw,remount /system 2>/dev/null || mount -o remount,rw /system 2>/dev/null || busybox mount -o remount,rw /system 2>/dev/null || mount -o remount,rw \"$(mount | awk '$3==\"/system\"{print $1; exit}')\" /system 2>/dev/null\n"
                 + "if ! touch /system/.rwtest 2>/dev/null; then\n"
                 + "  echo \"ERROR: /system is still read-only. Aborting.\"\n"
@@ -425,7 +509,32 @@ public class MainActivity extends Activity {
                 + "fi\n"
                 + "rm -f /system/.rwtest\n"
                 + "\n"
-                + "echo \"[2/5] Uninstalling existing Play Store\"\n"
+                + "echo \"[2/6] Backing up the current Play Store\"\n"
+                + "BK=/sdcard/LyanoPatchInstaller/backup\n"
+                + "mkdir -p \"$BK\" 2>/dev/null\n"
+                + "if [ -f \"$BK/Phonesky.apk\" ]; then\n"
+                + "  echo \"Existing backup kept: $BK/Phonesky.apk\"\n"
+                + "else\n"
+                + "  SRC=\"\"\n"
+                + "  for p in /system/priv-app/Phonesky/Phonesky.apk /system/priv-app/Phonesky.apk /system/app/Phonesky.apk /system/app/Vending.apk /data/app/com.android.vending-*.apk; do\n"
+                + "    if [ -f \"$p\" ]; then SRC=\"$p\"; break; fi\n"
+                + "  done\n"
+                + "  if [ -z \"$SRC\" ]; then\n"
+                + "    echo \"WARNING: original Play Store APK not found; no backup was made.\"\n"
+                + "  else\n"
+                + "    if cat \"$SRC\" > \"$BK/Phonesky.apk.tmp\" 2>/dev/null; then\n"
+                + "      mv \"$BK/Phonesky.apk.tmp\" \"$BK/Phonesky.apk\"\n"
+                + "      echo \"path=$SRC\" > \"$BK/backup.info\"\n"
+                + "      echo \"Saved: $SRC -> $BK/Phonesky.apk\"\n"
+                + "    else\n"
+                + "      rm -f \"$BK/Phonesky.apk.tmp\"\n"
+                + "      echo \"ERROR: could not write the backup to $BK. Aborting.\"\n"
+                + "      exit 1\n"
+                + "    fi\n"
+                + "  fi\n"
+                + "fi\n"
+                + "\n"
+                + "echo \"[3/6] Uninstalling existing Play Store\"\n"
                 + "pm uninstall com.android.vending 2>&1\n"
                 + "rm -rf /data/app/com.android.vending-*\n"
                 + "rm -rf /data/data/com.android.vending\n"
@@ -434,7 +543,7 @@ public class MainActivity extends Activity {
                 + "rm -rf /system/priv-app/Phonesky /system/priv-app/Phonesky.apk /system/priv-app/Phonesky.odex\n"
                 + "rm -rf /system/app/Phonesky.apk /system/app/Phonesky.odex /system/app/Vending.apk /system/app/Vending.odex\n"
                 + "\n"
-                + "echo \"[3/5] Installing bundled APK as the system Play Store\"\n"
+                + "echo \"[4/6] Installing bundled APK as the system Play Store\"\n"
                 + "if [ -d /system/priv-app ]; then\n"
                 + "  TARGET=/system/priv-app/Phonesky/Phonesky.apk\n"
                 + "else\n"
@@ -457,12 +566,80 @@ public class MainActivity extends Activity {
                 + "  exit 1\n"
                 + "fi\n"
                 + "\n"
-                + "echo \"[4/5] Fixing SELinux context\"\n"
+                + "echo \"[5/6] Fixing SELinux context\"\n"
                 + "restorecon -R /system/priv-app/Phonesky 2>/dev/null || chcon u:object_r:system_file:s0 \"$TARGET\" 2>/dev/null\n"
                 + "ls -l \"$TARGET\"\n"
                 + "sync\n"
                 + "\n"
-                + "echo \"[5/5] Rebooting\"\n"
+                + "echo \"[6/6] Rebooting\"\n"
+                + "reboot\n";
+    }
+
+    private String buildRestoreScript() {
+        return ""
+                + "echo \"[1/5] Remounting /system read-write\"\n"
+                + "mount -o rw,remount /system 2>/dev/null || mount -o remount,rw /system 2>/dev/null || busybox mount -o remount,rw /system 2>/dev/null || mount -o remount,rw \"$(mount | awk '$3==\"/system\"{print $1; exit}')\" /system 2>/dev/null\n"
+                + "if ! touch /system/.rwtest 2>/dev/null; then\n"
+                + "  echo \"ERROR: /system is still read-only. Aborting.\"\n"
+                + "  exit 1\n"
+                + "fi\n"
+                + "rm -f /system/.rwtest\n"
+                + "\n"
+                + "echo \"[2/5] Checking backup\"\n"
+                + "BK=/sdcard/LyanoPatchInstaller/backup\n"
+                + "if [ ! -s \"$BK/Phonesky.apk\" ]; then\n"
+                + "  echo \"ERROR: no backup found at $BK/Phonesky.apk\"\n"
+                + "  echo \"Use the root install method once first; it backs up the Play Store before replacing it.\"\n"
+                + "  exit 1\n"
+                + "fi\n"
+                + "echo \"Backup: $BK/Phonesky.apk\"\n"
+                + "\n"
+                + "echo \"[3/5] Removing the current Play Store\"\n"
+                + "pm uninstall com.android.vending 2>&1\n"
+                + "rm -rf /data/app/com.android.vending-*\n"
+                + "rm -rf /data/data/com.android.vending\n"
+                + "rm -rf /data/dalvik-cache/*com.android.vending*\n"
+                + "rm -rf /data/dalvik-cache/*/*com.android.vending*\n"
+                + "rm -rf /system/priv-app/Phonesky /system/priv-app/Phonesky.apk /system/priv-app/Phonesky.odex\n"
+                + "rm -rf /system/app/Phonesky.apk /system/app/Phonesky.odex /system/app/Vending.apk /system/app/Vending.odex\n"
+                + "\n"
+                + "echo \"[4/5] Restoring backup\"\n"
+                + "TARGET=\"\"\n"
+                + "if [ -f \"$BK/backup.info\" ]; then\n"
+                + "  while IFS= read -r line; do\n"
+                + "    case \"$line\" in\n"
+                + "      path=/system/*) TARGET=\"${line#path=}\" ;;\n"
+                + "    esac\n"
+                + "  done < \"$BK/backup.info\"\n"
+                + "fi\n"
+                + "if [ -z \"$TARGET\" ]; then\n"
+                + "  if [ -d /system/priv-app ]; then\n"
+                + "    TARGET=/system/priv-app/Phonesky/Phonesky.apk\n"
+                + "  else\n"
+                + "    TARGET=/system/app/Phonesky.apk\n"
+                + "  fi\n"
+                + "fi\n"
+                + "echo \"Target: $TARGET\"\n"
+                + "case \"$TARGET\" in\n"
+                + "  /system/priv-app/*) mkdir -p /system/priv-app/Phonesky 2>/dev/null ;;\n"
+                + "  *) mkdir -p /system/app 2>/dev/null ;;\n"
+                + "esac\n"
+                + "if ! cat \"$BK/Phonesky.apk\" > \"$TARGET\" 2>/dev/null; then\n"
+                + "  echo \"ERROR: could not write $TARGET (out of space?). Aborting.\"\n"
+                + "  exit 1\n"
+                + "fi\n"
+                + "chmod 755 /system/priv-app/Phonesky 2>/dev/null\n"
+                + "chmod 644 \"$TARGET\"\n"
+                + "chown 0:0 \"$TARGET\"\n"
+                + "if [ ! -s \"$TARGET\" ]; then\n"
+                + "  echo \"ERROR: restored file is empty. Aborting.\"\n"
+                + "  exit 1\n"
+                + "fi\n"
+                + "\n"
+                + "echo \"[5/5] Fixing SELinux context and rebooting\"\n"
+                + "restorecon -R /system/priv-app/Phonesky 2>/dev/null || chcon u:object_r:system_file:s0 \"$TARGET\" 2>/dev/null\n"
+                + "ls -l \"$TARGET\"\n"
+                + "sync\n"
                 + "reboot\n";
     }
 
@@ -507,14 +684,15 @@ public class MainActivity extends Activity {
             public void run() {
                 goButton.setEnabled(true);
                 setOptionsEnabled(true);
+                refreshRestoreButton();
             }
         });
     }
 
     private void setOptionsEnabled(boolean enabled) {
         float alpha = enabled ? 1f : 0.45f;
-        methodGroup.setAlpha(alpha);
-        versionGroup.setAlpha(alpha);
+        MaterialCompat.setAlpha(methodGroup, alpha);
+        MaterialCompat.setAlpha(versionGroup, alpha);
         for (int i = 0; i < methodGroup.getChildCount(); i++) {
             methodGroup.getChildAt(i).setEnabled(enabled);
         }

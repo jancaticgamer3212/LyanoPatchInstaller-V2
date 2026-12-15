@@ -36,6 +36,8 @@ echo "== aapt2 link (minSdk $MIN_SDK)"
 echo "== javac"
 javac -source 8 -target 8 -bootclasspath "$PLATFORM" -d build/classes \
   src/com/qoder/playstoreswap/MainActivity.java \
+  src/com/qoder/playstoreswap/MaterialCompat.java \
+  src/com/qoder/playstoreswap/Api21.java \
   build/gen/com/qoder/playstoreswap/R.java
 
 echo "== d8"
